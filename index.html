@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contrast Token Repair</title>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;max-width:680px;margin:3rem auto;padding:0 1rem;color:#182235;background:#f8fafc}
+label{display:block;margin:1rem 0}input,select,button{font:inherit;padding:.45rem;border:1px solid #68758a;border-radius:5px}
+#preview{padding:2rem;border:1px solid #68758a;border-radius:8px}pre{white-space:pre-wrap}a{color:#184b9a}
+</style>
+<h1>Contrast Token Repair</h1>
+<p>Check a foreground against a background and find a nearby passing color. All calculations stay in your browser.</p>
+<form id="form">
+<label>Foreground hex <input id="fg" value="#8899aa" required></label>
+<label>Background hex <input id="bg" value="#ffffff" required></label>
+<label>Contrast target <select id="target"><option value="4.5">4.5:1 — normal text AA</option><option value="3">3:1 — large text AA</option><option value="7">7:1 — normal text AAA</option></select></label>
+<button>Check and repair</button>
+</form>
+<p id="status" role="status"></p>
+<div id="preview">Sample text in the suggested color</div>
+<pre id="css"></pre>
+<p>Need a review of up to 20 design-token pairs? <a href="mailto:jeremy@jeremycarter.ca?subject=Design%20token%20contrast%20review">Request a C$150 review</a>. Includes a CSV of findings and suggested replacements. Scope and delivery are agreed before work begins.</p>
+<script type="module">
+import {parseHex,hex,contrast,repair} from './contrast.mjs';
+const el = id => document.getElementById(id);
+function run(event) {
+  event?.preventDefault();
+  try {
+    const fg=parseHex(el('fg').value), bg=parseHex(el('bg').value), target=Number(el('target').value);
+    const fixed=repair(fg,bg,target);
+    el('status').textContent='Original: '+contrast(fg,bg).toFixed(2)+':1. '+(fixed ? 'Suggested: '+contrast(fixed,bg).toFixed(2)+':1.' : 'Target cannot be reached with this background.');
+    el('preview').style.backgroundColor=hex(bg);
+    el('preview').style.color=hex(fixed ?? fg);
+    el('css').textContent=fixed ? '--text-color: '+hex(fixed)+';\n--background-color: '+hex(bg)+';' : '';
+  } catch(error) {el('status').textContent=error.message;el('css').textContent='';}
+}
+el('form').addEventListener('submit',run);run();
+</script>
+</html>
